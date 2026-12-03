@@ -10,7 +10,7 @@ Write your name next to a role. One person can take more than one role.
 | B. Ridge regression | `03_linear_ridge.ipynb` | Edouard |
 | C. Random forest | `04_random_forest.ipynb` | Zineb |
 | D. Gradient boosting | `05_gradient_boosting.ipynb` | |
-| E. Neural network | `06_neural_net.ipynb` | |
+| E. Neural network | `06_neural_net.ipynb` | Lorenzo |
 | F. Final comparison and report section | new: `07_comparison.ipynb` | |
 
 ## Before you start (everyone)
