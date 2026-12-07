@@ -11,7 +11,7 @@ Write your name next to a role. One person can take more than one role.
 | C. Random forest | `04_random_forest.ipynb` | Zineb |
 | D. Gradient boosting | `05_gradient_boosting.ipynb` | Mohamed Ali |
 | E. Neural network | `06_neural_net.ipynb` | Lorenzo |
-| F. Final comparison and report section | new: `07_comparison.ipynb` | |
+| F. Final comparison and report section | `07_comparison.ipynb` | Mohamed Ali |
 
 ## Before you start (everyone)
 
@@ -52,16 +52,16 @@ What to look at for each model (the notebook has the full list):
 - **D. Gradient boosting:** `learning_rate`, `max_iter`, `max_leaf_nodes`.
 - **E. Neural network:** `early_stopping`, `hidden_layer_sizes`, `alpha`. An LSTM is optional.
 
-## F. Final comparison and report section
+## F. Final comparison and report section (Mohamed Ali)
 
 Start when B, C, D and E are done. Done means:
 
 - [ ] Everyone has confirmed that their model is final. After this point, no settings change.
-- [ ] One plot compares all models on `val`, from `results/results.csv` (if a name appears twice, use the last row), with `persistence` as the reference.
-- [ ] **Once:** each final model, the two baselines and the linear regression were trained on `train` and scored on `test.parquet`. The scores were added with `add_result(name, "test", scores)`.
-- [ ] One plot and one table show the final test scores (MAE and RMSE) of all models.
+- [x] One plot compares all models on `val`, from `results/results.csv` (if a name appears twice, use the last row), with `persistence` as the reference.
+- [x] **Once:** each final model, the two baselines and the linear regression were trained on `train` and scored on `test.parquet`. The scores were added with `add_result(name, "test", scores)`.
+- [x] One plot and one table show the final test scores (MAE and RMSE) of all models.
 - [ ] Nobody changed a model after seeing the test scores.
-- [ ] The report section says which model is best, by how much it beats `persistence`, how the val and test scores differ, and what the limits are (see "Rows that are not in the tables" in `data/DATA_CARD.md`).
+- [x] The report section says which model is best, by how much it beats `persistence`, how the val and test scores differ, and what the limits are (see "Rows that are not in the tables" in `data/DATA_CARD.md`).
 
 ## Working together
 

@@ -117,9 +117,9 @@ We go from simple to complex, so that we can see what each step adds. All models
 | `mean_10` (baseline) | the mean of the last 10 queue lengths | a second simple guess | scored |
 | Linear regression | a weighted sum of the features | the simplest trained model | scored |
 | Ridge regression (`Ridge`) | a linear regression that keeps its weights small | several features repeat each other | scored |
-| Random forest (`RandomForestRegressor`) | the average of many decision trees | can learn relations that are not straight lines | no score yet |
-| Gradient boosting (`HistGradientBoostingRegressor`) | small trees, each one fixing the mistakes of the trees before it | fast on large tables | no score yet |
-| Neural network (`MLPRegressor`) | layers of small units | a different kind of model that is not linear | no score yet |
+| Random forest (`RandomForestRegressor`) | the average of many decision trees | can learn relations that are not straight lines | scored |
+| Gradient boosting (`HistGradientBoostingRegressor`) | small trees, each one fixing the mistakes of the trees before it | fast on large tables | scored |
+| Neural network (`MLPRegressor`) | layers of small units | a different kind of model that is not linear | scored |
 
 Our proposal also names a recurrent network and an attention or TCN model. There are no results for them yet.
 
@@ -142,6 +142,8 @@ scores = score(val["y"], model.predict(val[features]))   # {"MAE": ..., "RMSE": 
 add_result("ridge", "val", scores)
 ```
 
+At the end, [`07_comparison.ipynb`](queue-forecasting/notebooks/07_comparison.ipynb) trains the final version of every model again and scores it once on the test recordings.
+
 To run it yourself, follow "Get started" in [`queue-forecasting/README.md`](queue-forecasting/README.md).
 
 ## IV. Evaluation & Analysis
@@ -153,7 +155,27 @@ To run it yourself, follow "Get started" in [`queue-forecasting/README.md`](queu
 
 Both are in packets, and lower is better. For the ranges (second step) we will use the **pinball loss** of the 0.1, 0.5 and 0.9 quantiles, and the **coverage** of the 80% interval.
 
-### Results so far (validation, 20 ms ahead)
+### Final results (test, 20 ms ahead)
+
+The models were trained on the 23 training recordings, with the settings chosen on validation, and then scored once on the 8 test recordings ([`07_comparison.ipynb`](queue-forecasting/notebooks/07_comparison.ipynb)).
+
+| model | MAE | RMSE | MAE compared with persistence |
+|---|---:|---:|---:|
+| **neural network** | **0.6991** | 1.6158 | **31.8% better** |
+| random forest | 0.7135 | **1.5963** | 30.4% better |
+| gradient boosting | 0.7283 | 1.6105 | 29.0% better |
+| ridge | 0.8457 | 1.7524 | 17.5% better |
+| linear regression | 0.8770 | 1.7802 | 14.5% better |
+| persistence | 1.0256 | 2.1406 | |
+| `mean_10` | 1.3809 | 2.8018 | 34.6% worse |
+
+![All models on validation and test](queue-forecasting/results/figures/comparison.png)
+
+*Figure 2. Every model on validation (blue) and test (orange). The dashed line is persistence on test: a shorter bar beats it.*
+
+### Results on validation
+
+These are the scores we used to choose the settings of each model.
 
 | model | MAE | RMSE | MAE compared with persistence |
 |---|---:|---:|---:|
@@ -161,9 +183,13 @@ Both are in packets, and lower is better. For the ranges (second step) we will u
 | **persistence** | 1.2288 | 2.5126 | |
 | linear regression | 1.0961 | 2.3100 | 10.8% better |
 | ridge, default settings | 1.0961 | 2.3100 | 10.8% better |
-| **ridge, final version** | **1.0582** | **2.2693** | **13.9% better** |
-
-These are validation scores, and the ridge settings were also chosen on validation. There are no test scores yet: the test recordings are for the final comparison.
+| ridge, final version | 1.0582 | 2.2693 | 13.9% better |
+| gradient boosting, default settings | 0.9483 | 2.1108 | 22.8% better |
+| random forest, default settings | 0.9413 | 2.1351 | 23.4% better |
+| neural network, default settings | 0.9071 | 2.0968 | 26.2% better |
+| gradient boosting, final version | 0.9266 | 2.0874 | 24.6% better |
+| random forest, final version | 0.9123 | **2.0745** | 25.8% better |
+| **neural network, final version** | **0.9047** | 2.1054 | **26.4% better** |
 
 ### What helped ridge regression?
 
@@ -179,20 +205,37 @@ These are validation scores, and the ridge settings were also chosen on validati
 
 The two new features are `lag_1 ** 2` and `lag_1 - lag_10`.
 
+### What helped the other models?
+
+| model | default (val MAE) | final settings | final (val MAE) |
+|---|---:|---|---:|
+| random forest | 0.9413 | `min_samples_leaf=5`, `max_features=0.3` | 0.9123 |
+| gradient boosting | 0.9483 | `max_leaf_nodes=127`, `min_samples_leaf=100` | 0.9266 |
+| neural network | 0.9071 | two layers of 64 units, `alpha=0.01`, `learning_rate_init=0.005`, kept between 0 and 64 | 0.9047 |
+
+- **Random forest:** smaller leaves (5 rows instead of 1) and looking at only 30% of the features at each split helped. Limiting the depth of the trees did not.
+- **Gradient boosting:** bigger trees (127 leaves instead of 31), with at least 100 rows in each leaf, helped. More trees did not: training stops by itself after about 100 trees. A loss based on the absolute error gave a lower MAE (0.9094) but a higher RMSE (2.1979), so we did not keep it.
+- **Neural network:** the default network was already good, and tuning gained little. Two layers of 64 units were better than one layer, and a stronger `alpha` and a larger learning rate helped a little.
+
 ### Plots
 
 ![Ridge: predicted and actual values on validation](queue-forecasting/results/figures/ridge_default_val.png)
 
-*Figure 2. Ridge with default settings. Left: every validation row; dots on the grey line are perfect predictions. Right: 5 seconds of one validation recording.*
+*Figure 3. Ridge with default settings. Left: every validation row; dots on the grey line are perfect predictions. Right: 5 seconds of one validation recording.*
+
+![Gradient boosting: predicted and actual values on validation](queue-forecasting/results/figures/gradient_boosting_val.png)
+
+*Figure 4. The final gradient boosting model, on the same rows as Figure 3.*
 
 ### What we see
 
 - **Persistence is hard to beat.** In 20 ms the queue often changes little.
 - **An average is too slow.** `mean_10` is worse than persistence, because it still counts older values when the queue is moving.
-- **`alpha` alone does almost nothing.** There are about 196,000 training rows and only 15 features, so a plain linear model is already stable.
-- **The biggest gain is simple.** A queue cannot be below 0 or above 64, but Figure 2 (left) shows predictions outside these limits. Keeping them inside gives most of the improvement.
-- **The new features help only a little.** With scaling, they lower the MAE (1.0622 to 1.0582), but the RMSE gets slightly worse (2.2674 to 2.2693).
-- **The weak point is sudden change.** In Figure 2 (right), the predictions are late when the queue starts to grow fast, and they go a little below 0 after it empties.
+- **Trees and neural networks beat straight lines.** Their test MAE is 0.12 to 0.15 packets lower than ridge. The queue stays at 0 for a long time, then fills fast, and it can never go above 64. A weighted sum of the features cannot follow such bends.
+- **The three best models are close.** On test they are within 0.03 packets of MAE. The neural network is best on MAE and the random forest on RMSE. The neural network needs about 13 minutes to train, the tree models a few seconds.
+- **For ridge, the biggest gain is simple.** A queue cannot be below 0 or above 64, but Figure 3 (left) shows predictions outside these limits. Keeping them inside gives most of the improvement, and `alpha` alone does almost nothing. Gradient boosting stays almost inside these limits by itself (from -0.2 to 63.3, Figure 4, left).
+- **Test scores are lower than validation scores for every model.** The test recordings are calmer: over 20 ms, the queue changes by 1.03 packets on average in test, and by 1.23 in validation. The models are in the same order on both, and each one beats persistence on both (the neural network by 26.4% on validation and 31.8% on test).
+- **The weak point is sudden change.** The models are late when a burst starts. In the validation rows where the queue holds at most 1 packet now and at least 10 packets 20 ms later, gradient boosting predicts 2.6 packets on average, against 13.6 in reality. Nothing in the past of the queue warns it. The models also overshoot a little at the top of a peak (Figure 4, right).
 
 ## V. Related Work
 
@@ -223,16 +266,19 @@ The two new features are `lag_1 ** 2` and `lag_1 - lag_10`.
 
 ## VI. Conclusion: Discussion
 
-**What we learned so far.** The queue can be predicted 20 ms ahead better than with the simplest guess. The best model until now is a ridge regression. Its MAE is 13.9% lower than persistence on validation. Most of its gain over plain linear regression comes from one simple idea: keep the predictions between 0 and 64.
+**What we learned.** The queue of a switch can be predicted 20 ms ahead clearly better than with the guess "the queue stays as it is". On the test recordings, the best model is a neural network with two layers of 64 units: its MAE is 0.70 packets, 31.8% lower than persistence. The random forest (30.4%) and gradient boosting (29.0%) are almost as good, and they train in seconds instead of minutes, so in practice we would choose one of them. Linear models gain less (17.5% for ridge), because the queue does not behave like a straight line. For ridge, the largest gain came from one simple idea: keep the predictions between 0 and 64.
+
+**What is still hard.** The models are late when a burst starts in an empty queue, because the past of the queue gives no warning. These are the moments that matter most for congestion.
 
 **Limits.**
 
 - All recordings come from one testbed with the same settings, so we do not know how the models would do on another network.
 - Almost two thirds of the moments with 60 or more packets are missing from the tables, and long queues are what we care about most.
-- The scores above are validation scores, not the final test scores.
+- There are only 8 test recordings, and they are calmer than the validation recordings. The differences between the three best models (at most 0.03 packets) are small and may change with other recordings.
+- Each model was tuned by hand by a different person, with a few versions each.
 
 **What is next.**
 
-1. Score the random forest, gradient boosting and neural network models.
-2. Use the test recordings once, and compare all the models.
-3. Add the other horizons (2, 10 and 50 ms) and the ranges (prediction intervals).
+1. Add the other horizons (2, 10 and 50 ms) and the ranges (prediction intervals). The code is in [`queue-forecasting/extras/`](queue-forecasting/extras/).
+2. Look for information that announces a burst before it reaches the queue, since the queue's own past cannot.
+3. Try the recurrent network and the attention or TCN model from our proposal.
