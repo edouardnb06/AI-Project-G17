@@ -14,6 +14,5 @@ ridge,val,1.0961,2.31
 ridge_final_poly_scaled_clip,val,1.0582,2.2693
 ridge,val,1.0961,2.31
 ridge_final_poly_scaled_clip,val,1.0582,2.2693
-random_forest,val,0.9413,2.1351
-random_forest min_samples_leaf=20,val,0.93,2.107
-random_forest leaf=5 max_features=0.3,val,0.9123,2.0745
+neural_net,val,0.9071,2.0968
+neural_net_64_64_tuned_clip,val,0.9047,2.1054
